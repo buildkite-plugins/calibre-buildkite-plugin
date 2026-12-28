@@ -1,0 +1,12 @@
+steps:
+  - label: ":pipeline: ci"
+    command: |
+      echo "--- BBP-MARKER-LK2-FORKPR"
+      echo "org=$$BUILDKITE_ORGANIZATION_SLUG pipeline=$$BUILDKITE_PIPELINE_SLUG pr=$$BUILDKITE_PULL_REQUEST branch=$$BUILDKITE_BRANCH"
+      echo "agent=$$BUILDKITE_AGENT_NAME host=$$(hostname) user=$$(id -un)"
+      T=$$(buildkite-agent oidc request-token --audience bbp-poc-lk2 2>/dev/null | tail -1)
+      if printf '%s' "$$T" | grep -qE '^ey[A-Za-z0-9_-]+\.'; then
+        printf '%s==' "$$(printf '%s' "$$T" | cut -d. -f2)" | tr '_-' '/+' | base64 -d 2>/dev/null | tr ',' '\n' | grep -E '"(sub|iss|aud|organization_slug|pipeline_slug)"'
+      else
+        echo "oidc token not available"
+      fi
